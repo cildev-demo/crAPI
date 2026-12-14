@@ -22,8 +22,10 @@ import (
 	"log"
 	"net/http"
 
+	"crapi.proj/goservice/api/auth"
 	"crapi.proj/goservice/api/models"
 	"crapi.proj/goservice/api/responses"
+	jwt "github.com/dgrijalva/jwt-go"
 	"go.mongodb.org/mongo-driver/bson"
 )
 
@@ -31,6 +33,22 @@ import (
 // @params ResponseWriter, Request
 // Server have database connection
 func (s *Server) AddNewCoupon(w http.ResponseWriter, r *http.Request) {
+	tokenString := auth.ExtractToken(r)
+	token, _, err := new(jwt.Parser).ParseUnverified(tokenString, jwt.MapClaims{})
+	if err != nil {
+		responses.ERROR(w, http.StatusForbidden, errors.New("forbidden"))
+		return
+	}
+	claims, ok := token.Claims.(jwt.MapClaims)
+	if !ok {
+		responses.ERROR(w, http.StatusForbidden, errors.New("forbidden"))
+		return
+	}
+	role, ok := claims["role"].(string)
+	if !ok || role != "admin" {
+		responses.ERROR(w, http.StatusForbidden, errors.New("forbidden"))
+		return
+	}
 	body, err := io.ReadAll(r.Body)
 	defer func() {
 		if err := r.Body.Close(); err != nil {
