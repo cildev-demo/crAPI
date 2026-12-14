@@ -124,7 +124,12 @@ class OrderControlView(APIView):
             order object and 200 status if no error
             message and corresponding status if error
         """
-        order = Order.objects.get(id=order_id)
+        try:
+            order = Order.objects.get(id=order_id)
+        except Order.DoesNotExist:
+            return Response(
+                {"message": messages.RESTRICTED}, status=status.HTTP_403_FORBIDDEN
+            )
         if user != order.user:
             return Response(
                 {"message": messages.RESTRICTED}, status=status.HTTP_403_FORBIDDEN
@@ -246,7 +251,12 @@ class OrderControlView(APIView):
             message and corresponding status if error
         """
         request_data = request.data
-        order = Order.objects.get(id=order_id)
+        try:
+            order = Order.objects.get(id=order_id)
+        except Order.DoesNotExist:
+            return Response(
+                {"message": messages.RESTRICTED}, status=status.HTTP_403_FORBIDDEN
+            )
         if user != order.user:
             return Response(
                 {"message": messages.RESTRICTED}, status=status.HTTP_403_FORBIDDEN
@@ -409,7 +419,8 @@ class ApplyCouponView(APIView):
             except Exception as e:
                 log_error(request.path, request.data, 500, e)
                 return Response(
-                    {"message": e}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
+                    {"message": "Internal server error"},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 )
 
         if row and row != None:

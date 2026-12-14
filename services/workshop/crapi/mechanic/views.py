@@ -373,6 +373,7 @@ class ServiceRequestView(APIView):
         serializer = MechanicServiceRequestSerializer(service_request)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @jwt_auth_required
     def get(self, request, user=None, service_request_id=None):
         """
         get a service request
