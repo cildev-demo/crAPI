@@ -108,7 +108,7 @@ func FindAuthorByEmail(email string, db *gorm.DB) (*uint64, error) {
 	userEmail = email
 
 	//fetch id and number from for token user
-	row := db.Table("user_login").Where("email LIKE ?", email).Select("id,number").Row()
+	row := db.Table("user_login").Where("email = ?", email).Select("id,number").Row()
 
 	err = row.Scan(&id, &number)
 	if err != nil {
