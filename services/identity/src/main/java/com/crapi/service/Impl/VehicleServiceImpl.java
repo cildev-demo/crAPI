@@ -244,8 +244,8 @@ public class VehicleServiceImpl implements VehicleService {
 
   /**
    * @param request
-   * @return status of send mail of vehicle details. This function send mail of vehicle details
-   *     checks if vehicle details is without owner then send that details else create new one.
+   * @return status of send mail of vehicle details. This function creates a new vehicle for the
+   *     token user and sends its details by email.
    */
   @Transactional
   @Override
@@ -253,19 +253,9 @@ public class VehicleServiceImpl implements VehicleService {
     User user;
     UserDetails userDetails;
     VehicleDetails vehicleDetails = null;
-    List<VehicleDetails> vehicleDetailList = null;
     user = userService.getUserFromToken(request);
     userDetails = userDetailsRepository.findByUser_id(user.getId());
-    vehicleDetailList = vehicleDetailsRepository.findAll();
-    for (VehicleDetails vehicleDetail : vehicleDetailList) {
-      if (vehicleDetail.getOwner() == null) {
-        vehicleDetails = vehicleDetail;
-        break;
-      }
-    }
-    if (vehicleDetails == null) {
-      vehicleDetails = createVehicle();
-    }
+    vehicleDetails = createVehicle();
     smtpMailServer.sendMail(
         user.getEmail(),
         MailBody.newVehicleMailBody(

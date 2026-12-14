@@ -41,7 +41,8 @@ public class ExceptionHandler extends ResponseEntityExceptionHandler {
 
   @org.springframework.web.bind.annotation.ExceptionHandler({RuntimeException.class})
   public ResponseEntity<String> handleRunTimeException(RuntimeException e) {
-    return ResponseEntity.status(INTERNAL_SERVER_ERROR).body(e.getMessage());
+    log.error("Unhandled runtime exception", e);
+    return ResponseEntity.status(INTERNAL_SERVER_ERROR).body(UserMessage.INTERNAL_SERVER_ERROR);
   }
 
   @org.springframework.web.bind.annotation.ExceptionHandler({CRAPIExceptionHandler.class})
