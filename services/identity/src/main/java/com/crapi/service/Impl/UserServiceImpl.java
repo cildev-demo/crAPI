@@ -246,19 +246,20 @@ public class UserServiceImpl implements UserService {
     String token;
     User user;
     ChangeEmailRequest changeEmailRequest;
+    user = getUserFromToken(request);
+    // Reject when old email does not match the authenticated user's email
+    if (user.getEmail() == null
+        || changeEmailForm.getOld_email() == null
+        || !user.getEmail().equalsIgnoreCase(changeEmailForm.getOld_email())) {
+      return new CRAPIResponse(UserMessage.EMAIL_NOT_REGISTERED, 404);
+    }
     // Checking new email in user login table if it is already registered then not allowing that
     // email
     if (userRepository.existsByEmail(changeEmailForm.getNew_email())) {
       return new CRAPIResponse(
           UserMessage.EMAIL_ALREADY_REGISTERED + changeEmailForm.getNew_email(), 403);
     }
-    // Checking old email either it's registered or not.
-    if (!userRepository.existsByEmail(changeEmailForm.getOld_email())) {
-      return new CRAPIResponse(
-          UserMessage.EMAIL_NOT_REGISTERED + changeEmailForm.getOld_email(), 404);
-    }
     token = EmailTokenGenerator.generateRandom(10);
-    user = getUserFromToken(request);
     // fetching ChangeEmail Data for user
     changeEmailRequest = changeEmailRepository.findByUser(user);
     if (changeEmailRequest == null) {
@@ -450,7 +451,10 @@ public class UserServiceImpl implements UserService {
       String email = unlockAccountForm.getEmail();
       User user = userRepository.findByEmail(email);
       if (user != null) {
-        if (unlockAccountForm.getCode().equals(user.getCode())) {
+        if (user.getCode() != null
+            && !user.getCode().isEmpty()
+            && unlockAccountForm.getCode() != null
+            && unlockAccountForm.getCode().equals(user.getCode())) {
           String jwt = jwtProvider.generateJwtToken(user);
           user.setCode("");
           user.setJwtToken(jwt);
@@ -499,7 +503,7 @@ public class UserServiceImpl implements UserService {
       return new ApiKeyResponse(user.getApiKey());
     }
     String apiKey = jwtProvider.generateApiKey(user);
-    log.debug("Api Key for user {}: {}", user.getEmail(), apiKey);
+    log.debug("Api Key for user {}", user.getEmail());
     if (apiKey == null) {
       return new ApiKeyResponse(null, UserMessage.API_KEY_GENERATION_FAILED);
     }
