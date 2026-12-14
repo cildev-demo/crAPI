@@ -487,12 +487,7 @@ public class UserServiceImpl implements UserService {
       return new ApiKeyResponse(null, UserMessage.INVALID_CREDENTIALS);
     }
     log.info("Generate Api Key for user: {}", loginForm.getEmail());
-    User user;
-    if (request == null || jwtAuthTokenFilter.getToken(request) == null) {
-      user = userRepository.findByEmail(loginForm.getEmail());
-    } else {
-      user = getUserFromToken(request);
-    }
+    User user = userRepository.findByEmail(loginForm.getEmail());
     if (user == null) {
       log.debug("User not found to generate API key");
       return new ApiKeyResponse(null, UserMessage.INVALID_CREDENTIALS);
