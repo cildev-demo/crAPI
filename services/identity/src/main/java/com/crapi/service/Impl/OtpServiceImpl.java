@@ -133,7 +133,6 @@ public class OtpServiceImpl implements OtpService {
   @Transactional
   @Override
   public CRAPIResponse generateOtp(ForgetPassword forgetPassword) {
-    CRAPIResponse forgetPasswordResponse = null;
     Otp checkOtpEnteryForUser = null;
     User user = null;
     String otp = "";
@@ -158,11 +157,11 @@ public class OtpServiceImpl implements OtpService {
         // Sent OTP mail to user email address.
         smtpMailServer.sendMail(
             user.getEmail(), MailBody.otpMailBody(checkOtpEnteryForUser), "crAPI OTP");
-        return new CRAPIResponse(UserMessage.OTP_SEND_SUCCESS_ON_EMAIL + user.getEmail(), 200);
+        return new CRAPIResponse(UserMessage.OTP_SEND_SUCCESS_ON_EMAIL, 200);
       }
       throw new RuntimeException();
     }
-    return new CRAPIResponse(UserMessage.EMAIL_NOT_REGISTERED + forgetPassword.getEmail(), 404);
+    return new CRAPIResponse(UserMessage.OTP_SEND_SUCCESS_ON_EMAIL, 200);
   }
 
   /**

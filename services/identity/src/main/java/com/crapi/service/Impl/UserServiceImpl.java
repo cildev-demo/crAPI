@@ -95,17 +95,17 @@ public class UserServiceImpl implements UserService {
           log.info("Log4j is enabled");
           log.info(
               "Log4j Exploit Try With Email: {} with Logger: {}, Main Logger: {}",
-              loginForm.getEmail(),
+              "redacted",
               LOG4J_LOGGER.getClass().getName(),
               log.getClass().getName());
-          LOG4J_LOGGER.error("Log4j Exploit Success With Email: {}", loginForm.getEmail());
+          LOG4J_LOGGER.error("Log4j Exploit Success With Email: {}", "redacted");
         } else {
           log.info("Log4j is disabled");
         }
       }
       user = userRepository.findByEmail(loginForm.getEmail());
       if (user == null) {
-        jwtResponse.setMessage(UserMessage.EMAIL_NOT_REGISTERED);
+        jwtResponse.setMessage(UserMessage.INVALID_CREDENTIALS);
       } else {
         if (user.isMfaRequired()) {
           UserDetails userDetails = userDetailsRepository.findByUser_id(user.getId());
@@ -392,7 +392,10 @@ public class UserServiceImpl implements UserService {
     user = userRepository.findByEmail(loginWithEmailToken.getEmail());
     if (changeEmailRequest != null
         && user != null
-        && changeEmailRequest.getOldEmail().equalsIgnoreCase(user.getEmail())) {
+        && changeEmailRequest.getOldEmail().equalsIgnoreCase(user.getEmail())
+        && changeEmailRequest.getNewEmail().equalsIgnoreCase(loginWithEmailToken.getEmail())) {
+      changeEmailRequest.setEmailToken(null);
+      changeEmailRepository.save(changeEmailRequest);
       jwt = jwtProvider.generateJwtToken(user);
       if (jwt != null) {
         return new JwtResponse(jwt);
@@ -417,6 +420,10 @@ public class UserServiceImpl implements UserService {
 
     String email = lockAccountForm.getEmail();
     try {
+      User caller = getUserFromToken(request);
+      if (caller.getRole() != com.crapi.enums.ERole.ROLE_ADMIN) {
+        return new CRAPIResponse(UserMessage.INVALID_CREDENTIALS, HttpStatus.FORBIDDEN.value());
+      }
       User user = userRepository.findByEmail(email);
       if (user != null) {
         user.setCode(OTPGenerator.generateRandom(8));

@@ -14,6 +14,7 @@
 
 package com.crapi.utils;
 
+import java.security.SecureRandom;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -21,22 +22,24 @@ public class OTPGenerator {
 
   public static String num = "0123456789";
 
+  private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
   /**
    * @param length
    * @return generate random otp for forgot password
    */
   public static String generateRandom(int length) {
-    String otp = "";
+    StringBuilder otp = new StringBuilder(length);
     for (int i = 0; i < length; i++) {
-      otp += randomNumber(num);
+      otp.append(randomNumber(num));
     }
 
-    return otp;
+    return otp.toString();
   }
 
   public static String randomNumber(String characters) {
     int n = num.length();
-    int r = (int) (n * Math.random());
+    int r = SECURE_RANDOM.nextInt(n);
     return num.substring(r, r + 1);
   }
 }

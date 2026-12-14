@@ -32,6 +32,8 @@ import jakarta.transaction.Transactional;
 import java.util.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -45,6 +47,8 @@ public class VehicleServiceImpl implements VehicleService {
   @Autowired VehicleDetailsRepository vehicleDetailsRepository;
 
   @Autowired UserDetailsRepository userDetailsRepository;
+
+  @Autowired UserRepository userRepository;
 
   @Autowired UserService userService;
 
@@ -177,15 +181,31 @@ public class VehicleServiceImpl implements VehicleService {
     UserDetails userDetails = null;
     Random random = new Random();
     try {
-      vehicleDetails = vehicleDetailsRepository.findByUuid(carId);
-      if (vehicleDetails != null) {
-        // vehicleDetails = vehicleDetailsRepository.findByVehicleLocation_id(carId);
-        // vehicleDetails.setVehicleLocation(getVehicleLocationList().get(random.nextInt(getVehicleLocationList().size())));
-        if (vehicleDetails.getOwner() != null) {
+      Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+      User user =
+          (authentication != null && authentication.getName() != null)
+              ? userRepository.findByEmail(authentication.getName())
+              : null;
+      if (user != null) {
+        List<VehicleDetails> ownedVehicles =
+            vehicleDetailsRepository.findAllByOwner_id(user.getId());
+        if (ownedVehicles != null) {
+          for (VehicleDetails ownedVehicle : ownedVehicles) {
+            if (ownedVehicle.getUuid() != null
+                && ownedVehicle.getUuid().equals(carId)
+                && ownedVehicle.getOwner() != null
+                && user.getId() != null
+                && user.getId().equals(ownedVehicle.getOwner().getId())) {
+              vehicleDetails = ownedVehicle;
+              break;
+            }
+          }
+        }
+        if (vehicleDetails != null) {
           userDetails = userDetailsRepository.findByUser_id(vehicleDetails.getOwner().getId());
           vehicleLocationForm =
               new VehicleLocationResponse(
-                  carId,
+                  vehicleDetails.getUuid(),
                   (userDetails != null ? userDetails.getName() : null),
                   (userDetails != null ? userDetails.getUser().getEmail() : null),
                   vehicleDetails.getVehicleLocation());

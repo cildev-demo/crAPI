@@ -15,7 +15,9 @@
 package com.crapi.config;
 
 import com.crapi.constant.UserMessage;
+import com.crapi.entity.User;
 import com.crapi.enums.EStatus;
+import com.crapi.repository.UserRepository;
 import com.crapi.service.Impl.UserDetailsServiceImpl;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -48,6 +50,8 @@ public class JwtAuthTokenFilter extends OncePerRequestFilter {
   @Autowired private JwtProvider tokenProvider;
 
   @Autowired private UserDetailsServiceImpl userDetailsService;
+
+  @Autowired private UserRepository userRepository;
 
   @Autowired private AuthenticationManager authenticationManager;
 
@@ -210,7 +214,15 @@ public class JwtAuthTokenFilter extends OncePerRequestFilter {
     if (token != null) {
       if (apiType == ApiType.APIKEY) {
         log.debug("Token is api token");
-        username = tokenProvider.getUserNameFromJwtToken(token);
+        if (tokenProvider.validateJwtToken(token)) {
+          String tokenUsername = tokenProvider.getUserNameFromJwtToken(token);
+          if (tokenUsername != null) {
+            User apiKeyUser = userRepository.findByEmail(tokenUsername);
+            if (apiKeyUser != null && token.equals(apiKeyUser.getApiKey())) {
+              username = tokenUsername;
+            }
+          }
+        }
       } else {
         log.debug("Token is jwt token");
         if (tokenProvider.validateJwtToken(token)) {
