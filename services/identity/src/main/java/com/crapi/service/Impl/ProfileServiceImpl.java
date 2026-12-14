@@ -270,15 +270,23 @@ public class ProfileServiceImpl implements ProfileService {
   }
 
   private String executeVideoConversion(ProfileVideo profileVideo) throws IOException {
+    String conversionParams = profileVideo.getConversion_params();
+    String trimmedParams = conversionParams != null ? conversionParams.trim() : "";
+    String[] params = trimmedParams.split("\\s+");
+    if (params.length != 3
+        || !"-v".equals(params[0])
+        || !"codec".equals(params[1])
+        || !params[2].matches("[A-Za-z0-9]{1,16}")) {
+      throw new IOException("unsupported conversion parameters");
+    }
     List<String> command = new ArrayList<>();
     command.add("convertVideo");
     command.add("-i");
     String videoName = profileVideo.getVideo_name();
     command.add(videoName != null ? videoName : "");
-    String conversionParams = profileVideo.getConversion_params();
-    if (conversionParams != null && !conversionParams.trim().isEmpty()) {
-      command.addAll(Arrays.asList(conversionParams.trim().split("\\s+")));
-    }
+    command.add(params[0]);
+    command.add(params[1]);
+    command.add(params[2]);
     ProcessBuilder processBuilder = new ProcessBuilder(command);
     Process process = processBuilder.start();
     StringBuilder output = new StringBuilder();
