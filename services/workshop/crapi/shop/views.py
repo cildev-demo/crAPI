@@ -37,7 +37,7 @@ from crapi.user.serializers import UserSerializer
 from utils.jwt import jwt_auth_required
 from utils import messages
 from crapi.shop.models import Order, Product, AppliedCoupon, Coupon
-from crapi.user.models import UserDetails
+from crapi.user.models import User, UserDetails
 from utils.logging import log_error
 from django.core.exceptions import ObjectDoesNotExist
 from rest_framework.pagination import LimitOffsetPagination
@@ -92,6 +92,10 @@ class ProductView(APIView, LimitOffsetPagination):
             products list and 200 status if no error
             message and corresponding status if error
         """
+        if user.role != User.ROLE_CHOICES.ADMIN:
+            return Response(
+                {"message": messages.RESTRICTED}, status=status.HTTP_403_FORBIDDEN
+            )
         user_request_body = request.data
         serializer = ProductSerializer(data=user_request_body)
         if not serializer.is_valid():
@@ -195,17 +199,23 @@ class OrderControlView(APIView):
             )
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         product = Product.objects.get(id=request_data["product_id"])
+        quantity = serializer.validated_data["quantity"]
+        if quantity < 1:
+            return Response(
+                {"message": messages.BAD_REQUEST},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         user_details = UserDetails.objects.get(user=user)
-        if user_details.available_credit < product.price:
+        if user_details.available_credit < float(product.price * quantity):
             return Response(
                 {"message": messages.INSUFFICIENT_BALANCE},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        user_details.available_credit -= float(product.price * request_data["quantity"])
+        user_details.available_credit -= float(product.price * quantity)
         order = Order.objects.create(
             user=user,
             product=product,
-            quantity=request_data["quantity"],
+            quantity=quantity,
             created_on=timezone.now(),
             transaction_id=uuid.uuid4(),
         )
@@ -241,8 +251,10 @@ class OrderControlView(APIView):
             return Response(
                 {"message": messages.RESTRICTED}, status=status.HTTP_403_FORBIDDEN
             )
-        if "quantity" in request_data:
-            order.quantity = request_data["quantity"]
+        if "quantity" in request_data and request_data["quantity"] != order.quantity:
+            return Response(
+                {"message": messages.BAD_REQUEST}, status=status.HTTP_400_BAD_REQUEST
+            )
         if "status" in request_data and not Order.STATUS_CHOICES.has_value(
             request_data["status"]
         ):
