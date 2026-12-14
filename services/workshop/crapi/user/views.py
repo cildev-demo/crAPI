@@ -49,6 +49,11 @@ class AdminUserView(APIView, LimitOffsetPagination):
             user details and 200 status if no error
             message and corresponding status if error
         """
+        if user is None or user.role != User.ROLE_CHOICES.ADMIN:
+            return Response(
+                {"message": messages.RESTRICTED},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         # Sort by id
         userdetails = UserDetails.objects.all().order_by("id")
         if not userdetails:

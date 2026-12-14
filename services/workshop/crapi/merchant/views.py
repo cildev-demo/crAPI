@@ -16,7 +16,9 @@
 contains all the views related to Merchant
 """
 import logging
+import os
 import requests
+from urllib.parse import urlparse
 from requests.exceptions import MissingSchema, InvalidURL
 from rest_framework import status
 from rest_framework.response import Response
@@ -35,6 +37,9 @@ from .serializers import ContactMechanicSerializer, UserServiceRequestSerializer
 
 
 logger = logging.getLogger()
+
+
+MECHANIC_RECEIVE_REPORT_PATH = "/workshop/api/mechanic/receive_report"
 
 
 class ContactMechanicView(APIView):
@@ -66,6 +71,16 @@ class ContactMechanicView(APIView):
             )
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+        try:
+            requested_path = urlparse(request_data["mechanic_api"]).path
+        except (TypeError, ValueError):
+            requested_path = None
+        if requested_path != MECHANIC_RECEIVE_REPORT_PATH:
+            return Response(
+                {"message": messages.BAD_REQUEST},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         repeat_request_if_failed = request_data.get("repeat_request_if_failed", False)
         number_of_repeats = request_data.get("number_of_repeats", 1)
         if repeat_request_if_failed and number_of_repeats < 1:
@@ -79,15 +94,20 @@ class ContactMechanicView(APIView):
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
 
+        tls_enabled = str(settings.TLS_ENABLED or "").lower() in ("true", "1", "yes")
+        self_scheme = "https" if tls_enabled else "http"
+        self_port = os.environ.get("SERVER_PORT", "8000")
+        request_url = "{}://127.0.0.1:{}{}".format(
+            self_scheme, self_port, MECHANIC_RECEIVE_REPORT_PATH
+        )
+
         repeat_count = 0
         while True:
-            request_url = request_data["mechanic_api"]
-            logger.info(f"Repeat count: {repeat_count}, mechanic_api: {request_url}")
+            logger.info("Contact mechanic request, repeat count: %s", repeat_count)
             try:
                 mechanic_response = requests.get(
                     request_url,
                     params=request_data,
-                    headers={"Authorization": request.META.get("HTTP_AUTHORIZATION")},
                     verify=False,
                 )
                 if mechanic_response.status_code == status.HTTP_200_OK:
@@ -163,7 +183,8 @@ class UserServiceRequestsView(APIView, LimitOffsetPagination):
         super(UserServiceRequestsView, self).__init__()
         self.default_limit = settings.DEFAULT_LIMIT
 
-    def get(self, request, vin: str):
+    @jwt_auth_required
+    def get(self, request, vin: str = None, user=None):
         """
         fetch all service requests assigned to the particular mechanic
         :param request: http request for the view
@@ -175,9 +196,9 @@ class UserServiceRequestsView(APIView, LimitOffsetPagination):
             message and corresponding status if error
         """
 
-        service_requests = ServiceRequest.objects.filter(vehicle__vin=vin).order_by(
-            "-created_on"
-        )
+        service_requests = ServiceRequest.objects.filter(
+            vehicle__vin=vin, vehicle__owner=user
+        ).order_by("-created_on")
         paginated = self.paginate_queryset(service_requests, request)
         if paginated is None:
             return Response(
