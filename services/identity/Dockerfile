@@ -20,13 +20,11 @@ COPY gradle.properties ./
 # Eat the expected build failure since no source code has been copied yet
 RUN gradle clean build --no-daemon > /dev/null 2>&1 || true
 COPY src src
-RUN gradle build
-RUN gradle bootJar
+RUN gradle bootJar --no-daemon
 
 # Main Image
 FROM eclipse-temurin:17-noble
 # #Java
-RUN apt -y update && apt -y install curl && apt -y clean
 # RUN apt -y update && apt -y install wget curl unzip && apt -y clean
 # RUN wget https://www.yourkit.com/download/docker/YourKit-JavaProfiler-2023.9-docker.zip -P /tmp/ && \
 #   unzip /tmp/YourKit-JavaProfiler-2023.9-docker.zip -d /usr/local && \
