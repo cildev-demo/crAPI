@@ -106,6 +106,7 @@ class OrderControlView(APIView):
     Order Controller View
     """
 
+    @jwt_auth_required
     def get(self, request, order_id=None, user=None):
         """
         order view for fetching  a particular order
@@ -120,8 +121,11 @@ class OrderControlView(APIView):
             message and corresponding status if error
         """
         order = Order.objects.get(id=order_id)
+        if user != order.user:
+            return Response(
+                {"message": messages.RESTRICTED}, status=status.HTTP_403_FORBIDDEN
+            )
         order_serializer = OrderSerializer(order)
-        user = order.user
         # email user.email, number user.number
         payment = {}
         try:
@@ -386,11 +390,8 @@ class ApplyCouponView(APIView):
         with connection.cursor() as cursor:
             try:
                 cursor.execute(
-                    "SELECT coupon_code from applied_coupon WHERE user_id = "
-                    + str(user.id)
-                    + " AND coupon_code = '"
-                    + coupon_request_body["coupon_code"]
-                    + "'"
+                    "SELECT coupon_code from applied_coupon WHERE user_id = %s AND coupon_code = %s",
+                    [user.id, coupon_request_body["coupon_code"]],
                 )
                 row = cursor.fetchall()
             except Exception as e:
@@ -421,8 +422,15 @@ class ApplyCouponView(APIView):
         AppliedCoupon.objects.create(
             user=user, coupon_code=coupon_request_body["coupon_code"]
         )
+        try:
+            coupon_amount = float(coupon.amount)
+        except (TypeError, ValueError):
+            return Response(
+                {"message": messages.INVALID_STATUS},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         user_details = UserDetails.objects.get(user=user)
-        user_details.available_credit += coupon_request_body["amount"]
+        user_details.available_credit += coupon_amount
         user_details.save()
         return Response(
             {
