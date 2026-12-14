@@ -77,7 +77,7 @@ func (s *Server) GetPostByID(w http.ResponseWriter, r *http.Request) {
 
 }
 
-// GetPost Vulnerabilities
+// GetPost returns the recent posts
 func (s *Server) GetPost(w http.ResponseWriter, r *http.Request) {
 	//post := models.Post{}
 	limit_param := r.URL.Query().Get("limit")
