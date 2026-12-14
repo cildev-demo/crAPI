@@ -66,7 +66,7 @@ class SignUpView(APIView):
         if not serializer.is_valid():
             log_error(
                 request.path,
-                request.data,
+                {k: v for k, v in request.data.items() if k != "password"},
                 status.HTTP_400_BAD_REQUEST,
                 serializer.errors,
             )
