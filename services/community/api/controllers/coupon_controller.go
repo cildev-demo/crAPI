@@ -16,6 +16,7 @@ package controllers
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -71,8 +72,9 @@ func (s *Server) AddNewCoupon(w http.ResponseWriter, r *http.Request) {
 // Server have database connection
 func (s *Server) ValidateCoupon(w http.ResponseWriter, r *http.Request) {
 
-	//coupon := models.CouponBody{}
-	var bsonMap bson.M
+	var couponBody struct {
+		CouponCode string `json:"coupon_code"`
+	}
 
 	body, err := io.ReadAll(r.Body)
 	defer func() {
@@ -82,20 +84,20 @@ func (s *Server) ValidateCoupon(w http.ResponseWriter, r *http.Request) {
 	}()
 	if err != nil {
 		responses.ERROR(w, http.StatusBadRequest, err)
-		log.Println("No payload for ValidateCoupon", string(body), err)
+		log.Println("No payload for ValidateCoupon", err)
 		return
 	}
-	err = json.Unmarshal(body, &bsonMap)
+	err = json.Unmarshal(body, &couponBody)
 	if err != nil {
 		responses.ERROR(w, http.StatusUnprocessableEntity, err)
 		log.Println("Failed to read json body", err)
 		return
 	}
-	couponData, err := models.ValidateCode(s.Client, s.DB, bsonMap)
+	couponData, err := models.ValidateCode(s.Client, s.DB, bson.M{"coupon_code": couponBody.CouponCode})
 
 	if err != nil {
 		log.Println("Error fetching Coupon", couponData, err)
-		responses.JSON(w, http.StatusInternalServerError, err)
+		responses.ERROR(w, http.StatusInternalServerError, errors.New("invalid coupon code"))
 		return
 	}
 	responses.JSON(w, http.StatusOK, couponData)

@@ -35,6 +35,15 @@ func JSON(w http.ResponseWriter, statusCode int, data interface{}) {
 // ERROR return
 func ERROR(w http.ResponseWriter, statusCode int, err error) {
 	if err != nil {
+		if statusCode >= http.StatusInternalServerError {
+			log.Println(err)
+			JSON(w, statusCode, struct {
+				Error string `json:"error"`
+			}{
+				Error: "Internal Server Error",
+			})
+			return
+		}
 		JSON(w, statusCode, struct {
 			Error string `json:"error"`
 		}{

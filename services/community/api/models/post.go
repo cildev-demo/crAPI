@@ -19,6 +19,7 @@ import (
 	"errors"
 	"html"
 	"log"
+	"regexp"
 	"strings"
 	"time"
 
@@ -171,9 +172,11 @@ func FindPostsByTitle(client *mongo.Client, title string, offset int64, limit in
 	ctx := context.Background()
 	collection := client.Database("crapi").Collection("post")
 
+	literalTitle := regexp.QuoteMeta(title)
+
 	filter := bson.M{
 		"title": bson.M{
-			"$regex":   title,
+			"$regex":   literalTitle,
 			"$options": "i",
 		},
 	}
