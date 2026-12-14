@@ -32,6 +32,10 @@ public class SMTPMailServer {
 
   @Autowired MailHogConfiguration mailhogConfiguration;
 
+  private static String safeLogValue(String value) {
+    return value == null ? null : value.replace('\r', '_').replace('\n', '_');
+  }
+
   /**
    * @param sendMail
    * @param body
@@ -42,7 +46,10 @@ public class SMTPMailServer {
     Session session = mailhogConfiguration.sendmail();
     boolean useMailHog = false;
     try {
-      log.info("sendMail  mhogDomain: {}, emails: {}", mhogDomain, sendMail);
+      log.info(
+          "sendMail  mhogDomain: {}, emails: {}",
+          safeLogValue(mhogDomain),
+          safeLogValue(sendMail));
       InternetAddress[] emails = InternetAddress.parse(sendMail);
       if (mhogDomain != null && !mhogDomain.isEmpty()) {
         if (mailConfiguration.getHost().trim().endsWith(mhogDomain)) {
@@ -53,16 +60,22 @@ public class SMTPMailServer {
         for (InternetAddress emailAddress : emails) {
           String email = emailAddress.toString();
           String domain = email.substring(email.indexOf("@") + 1).trim();
-          log.debug("sendMail  mhogDomain: {}, email: {}, domain: {}", mhogDomain, email, domain);
+          log.debug(
+              "sendMail  mhogDomain: {}, email: {}, domain: {}",
+              safeLogValue(mhogDomain),
+              safeLogValue(email),
+              safeLogValue(domain));
           if (mhogDomain.trim().equals(domain)) {
-            log.info("Using MailHog Configuration for sending email for domain: " + domain);
+            log.info(
+                "Using MailHog Configuration for sending email for domain: "
+                    + safeLogValue(domain));
             useMailHog = true;
           }
         }
       }
       if (!useMailHog) {
         session = mailConfiguration.sendmail();
-        log.info("Using Mail Configuration for sending email: " + sendMail);
+        log.info("Using Mail Configuration for sending email: " + safeLogValue(sendMail));
       }
 
       Message msg = new MimeMessage(session);
