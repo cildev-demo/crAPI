@@ -86,6 +86,8 @@ public class WebSecurityConfig {
                     .permitAll()
                     .requestMatchers("/identity/management/user/**")
                     .permitAll()
+                    .requestMatchers("/identity/api/v2/admin/**")
+                    .hasRole("ADMIN")
                     .requestMatchers("/identity/management/admin/**")
                     .hasRole("ADMIN")
                     .anyRequest()

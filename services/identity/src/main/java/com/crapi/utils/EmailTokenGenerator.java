@@ -14,9 +14,12 @@
 
 package com.crapi.utils;
 
+import java.security.SecureRandom;
+
 public class EmailTokenGenerator {
   static String charsequence = "abcdefghijklmnopqrstuvwxzABCDEFGHIJKLMNOPQRSTUVWXYZ";
   static String num = "0123456789";
+  private static final SecureRandom secureRandom = new SecureRandom();
 
   /**
    * @param length
@@ -33,13 +36,13 @@ public class EmailTokenGenerator {
 
   public static String randomCharacter(String characters) {
     int n = characters.length();
-    int r = (int) (n * Math.random());
+    int r = secureRandom.nextInt(n);
     return characters.substring(r, r + 1);
   }
 
   public static String randomNumber(String characters) {
     int n = num.length();
-    int r = (int) (n * Math.random());
+    int r = secureRandom.nextInt(n);
     return num.substring(r, r + 1);
   }
 }
