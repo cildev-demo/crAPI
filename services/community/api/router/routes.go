@@ -41,7 +41,7 @@ func (server *Server) InitializeRoutes() *mux.Router {
 
 	server.Router.Use(middlewares.AccessControlMiddleware)
 	if os.Getenv("DEBUG") == "1" {
-		server.Router.PathPrefix("/debug/pprof/").Handler(http.DefaultServeMux)
+		server.Router.PathPrefix("/debug/pprof/").Handler(middlewares.SetMiddlewareAuthentication(http.DefaultServeMux.ServeHTTP, server.DB))
 	}
 	// Post Route
 	server.Router.HandleFunc("/community/api/v2/community/posts/recent", middlewares.SetMiddlewareJSON(middlewares.SetMiddlewareAuthentication(controller.GetPost, server.DB))).Methods("GET", "OPTIONS")

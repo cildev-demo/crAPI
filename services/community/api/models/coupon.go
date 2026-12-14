@@ -74,10 +74,15 @@ func SaveCoupon(client *mongo.Client, coupon Coupon) (Coupon, error) {
 func ValidateCode(client *mongo.Client, db *gorm.DB, bsonMap bson.M) (Coupon, error) {
 	var result Coupon
 
+	code, ok := bsonMap["coupon_code"].(string)
+	if !ok {
+		return result, errors.New("invalid coupon code")
+	}
+
 	// Get a handle for your collection
 	collection := client.Database("crapi").Collection("coupons")
 
-	err := collection.FindOne(context.TODO(), bsonMap).Decode(&result)
+	err := collection.FindOne(context.TODO(), bson.M{"coupon_code": code}).Decode(&result)
 	if err != nil {
 		return result, err
 	}
