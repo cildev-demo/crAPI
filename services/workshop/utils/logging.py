@@ -23,4 +23,6 @@ def log_error(url, params, status_code, message):
     :param message: The message of the error.
     :return:
     """
-    logging.getLogger().error(f"{url} - {params} - {status_code} -{message}")
+    line = f"{url} - {params} - {status_code} -{message}"
+    line = line.replace("\r", "\\r").replace("\n", "\\n")
+    logging.getLogger().error(line)
