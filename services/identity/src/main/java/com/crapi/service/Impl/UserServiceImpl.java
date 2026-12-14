@@ -344,23 +344,7 @@ public class UserServiceImpl implements UserService {
   @Transactional
   @Override
   public User getUserFromTokenWithoutValidation(HttpServletRequest request) {
-    User user = null;
-    try {
-      String jwt = jwtAuthTokenFilter.getToken(request);
-      String username = jwtProvider.getUserNameFromJwtToken(jwt);
-      if (username != null && !username.equalsIgnoreCase(EStatus.INVALID.toString())) {
-        user = userRepository.findByEmail(username);
-      }
-
-      if (user != null) {
-        return user;
-      } else {
-        throw new EntityNotFoundException(User.class, "userEmail", username);
-      }
-    } catch (ParseException exception) {
-      log.error("fail to get username from token -> Message:%d", exception);
-      throw new EntityNotFoundException(User.class, "userEmail");
-    }
+    return getUserFromToken(request);
   }
 
   /**
