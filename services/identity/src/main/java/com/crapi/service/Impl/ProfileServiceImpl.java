@@ -226,7 +226,18 @@ public class ProfileServiceImpl implements ProfileService {
     try {
       if (xForwardedHost == null) {
         if (videoId != null && videoId > 0) {
+          User currentUser = userService.getUserFromToken(request);
           Optional<ProfileVideo> optionalProfileVideo = profileVideoRepository.findById(videoId);
+          if (optionalProfileVideo.isPresent()) {
+            ProfileVideo ownedVideo = optionalProfileVideo.get();
+            if (ownedVideo.getUser() == null
+                || ownedVideo.getUser().getId() == null
+                || currentUser == null
+                || currentUser.getId() == null
+                || !ownedVideo.getUser().getId().equals(currentUser.getId())) {
+              return new CRAPIResponse(UserMessage.CONVERT_VIDEO_INTERNAL_ERROR, 500);
+            }
+          }
           if (optionalProfileVideo.isPresent() && !enable_shell_injection) {
             profileVideo = optionalProfileVideo.get();
             if (ProfileValidator.checkContains(profileVideo.getConversion_params())) {

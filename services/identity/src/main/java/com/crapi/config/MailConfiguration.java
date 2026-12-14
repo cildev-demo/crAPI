@@ -61,7 +61,7 @@ public class MailConfiguration {
 
     if (email.isEmpty() || password.isEmpty()) {
       throw new EntityNotFoundException(
-          ChangeEmailRequest.class, "email and Password not configure ", email + " " + password);
+          ChangeEmailRequest.class, "email and Password not configure ", "not configured");
     }
 
     Session session =
