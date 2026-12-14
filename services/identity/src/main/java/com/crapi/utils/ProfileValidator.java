@@ -51,7 +51,8 @@ public class ProfileValidator {
     try {
       // Check if the file's name contains invalid characters
       if (fileName.contains("..")) {
-        log.info("Sorry! Filename contains invalid path sequence " + fileName);
+        String safeFileName = fileName.replace('\r', '_').replace('\n', '_');
+        log.info("Sorry! Filename contains invalid path sequence " + safeFileName);
       }
       return file.getBytes();
     } catch (Exception e) {
