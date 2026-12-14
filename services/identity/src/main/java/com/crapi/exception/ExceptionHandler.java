@@ -78,7 +78,10 @@ public class ExceptionHandler extends ResponseEntityExceptionHandler {
       HttpHeaders headers,
       HttpStatusCode status,
       WebRequest request) {
-    String bindingResult = ex.getBindingResult().toString();
+    String bindingResult =
+        ex.getBindingResult().getFieldErrors().stream()
+            .map(error -> error.getField() + ": " + error.getDefaultMessage())
+            .collect(java.util.stream.Collectors.joining("; "));
     ErrorDetails errorDetails = new ErrorDetails("Validation failed", bindingResult);
     return new ResponseEntity<Object>(errorDetails, HttpStatus.BAD_REQUEST);
   }
