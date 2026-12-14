@@ -238,6 +238,14 @@ class GetReportView(APIView):
                 {"message": messages.REPORT_DOES_NOT_EXIST},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        if (
+            service_request.mechanic.user_id != user.id
+            and service_request.vehicle.owner_id != user.id
+        ):
+            return Response(
+                {"message": messages.UNAUTHORIZED},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         serializer = MechanicServiceRequestSerializer(service_request)
         response_data = dict(serializer.data)
         service_report_pdf(response_data, report_id)
@@ -393,17 +401,25 @@ class DownloadReportView(APIView):
             )
 
         filename_from_user = unquote(filename_from_user)
-        full_path = os.path.abspath(os.path.join(settings.BASE_DIR, "reports",  filename_from_user))
+        reports_dir = os.path.abspath(os.path.join(settings.BASE_DIR, "reports"))
+        full_path = os.path.abspath(
+            os.path.join(reports_dir, filename_from_user)
+        )
+        if os.path.commonpath([reports_dir, full_path]) != reports_dir:
+            return Response(
+                {"message": "Invalid input."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         if os.path.exists(full_path) and os.path.isfile(full_path):
             return FileResponse(open(full_path, 'rb'))
         elif not os.path.exists(full_path):
             return Response(
-                {"message": f"File not found at '{full_path}'."},
+                {"message": "File not found."},
                 status=status.HTTP_404_NOT_FOUND
             )
         else:
             return Response(
-                {"message": f"'{full_path}' is not a file."},
+                {"message": "Requested path is not a file."},
                 status=status.HTTP_403_FORBIDDEN
             )
 
