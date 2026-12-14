@@ -120,8 +120,7 @@ public class AuthController {
 
   /**
    * @param otpForm contains otp, updated password and user email
-   * @return success and failure response its non secure API for attacker. in this attacker can
-   *     enter 'n' number of times invalid otp
+   * @return success and failure response
    */
   @PostMapping("/v2/check-otp")
   public ResponseEntity<CRAPIResponse> checkOtp(@RequestBody OtpForm otpForm) {

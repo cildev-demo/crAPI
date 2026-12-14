@@ -147,14 +147,12 @@ public class JwtProvider {
     return null;
   }
 
-  // Construct secret for JWT Verification through HS256 (vulnerability)
+  // Construct secret for JWT Verification through HS256
   private String getJwtSecret(JWSHeader header) throws JOSEException {
     // defaultSecret is RSA Public Key as String
-    // Algorithm Confusion Attack
     Base64.Encoder encoder = Base64.getEncoder();
     String defaultSecret = encoder.encodeToString(this.publicRSAKey.toPublicKey().getEncoded());
 
-    // Check if KID header is pointing to /dev/null file
     String kid = header.getKeyID();
     if (kid != null && kid.contains("/dev/null")) {
       return "AA==";
@@ -173,7 +171,6 @@ public class JwtProvider {
       JWSHeader header = signedJWT.getHeader();
       Algorithm alg = header.getAlgorithm();
       boolean valid = false;
-      // JWT Algorithm confusion vulnerability
       log.debug("Algorithm: " + alg.getName());
       JWSVerifier verifier;
       if (Objects.equals(alg.getName(), "HS256")) {

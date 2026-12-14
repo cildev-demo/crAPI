@@ -107,8 +107,7 @@ public class ProfileController {
   /**
    * @param videoId
    * @param request
-   * @return message that user can't delete user video it give hint to user for BFLA -
-   *     Vulnerabilities
+   * @return message that user can't delete user video
    */
   @DeleteMapping("/api/v2/user/videos/{video_id}")
   public ResponseEntity<?> deleteVideo(
@@ -124,7 +123,7 @@ public class ProfileController {
   /**
    * @param videoId
    * @param request
-   * @return delete user video from database and return message BFLA - Vulnerabilities
+   * @return delete user video from database and return message
    */
   @DeleteMapping("/api/v2/admin/videos/{video_id}")
   public ResponseEntity<CRAPIResponse> deleteVideoBOLA(
@@ -138,7 +137,7 @@ public class ProfileController {
 
   /**
    * @param video_id
-   * @return Shell Injection - convert video its read the conversion param from the database and
+   * @return convert video its read the conversion param from the database and
    *     perform the operation according to conversion param this api will be accessed by locally
    *     only
    */
