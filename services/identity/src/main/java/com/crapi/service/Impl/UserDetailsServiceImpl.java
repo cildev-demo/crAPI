@@ -41,7 +41,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
   public UserDetails loadUserByUsername(String email) {
     try {
       User user = userRepository.findByEmail(email);
-      log.debug("User: {}", user);
+      log.debug("User id: {}", user != null ? user.getId() : null);
       return UserPrinciple.build(user);
     } catch (Exception e) {
       throw new UsernameNotFoundException("User does not exist with Email :" + email);
