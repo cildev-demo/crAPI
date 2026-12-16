@@ -91,7 +91,7 @@ def create_mechanics():
                 created_on=timezone.now(),
             )
             user.save()
-            logger.info("Created User: " + str(user.__dict__))
+            logger.info("Created mechanic user id=%s role=%s", user.id, user.role)
         else:
             user = uset.first()
 

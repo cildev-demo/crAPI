@@ -265,20 +265,22 @@ class OrderControlView(APIView):
             return Response(
                 {"message": messages.BAD_REQUEST}, status=status.HTTP_400_BAD_REQUEST
             )
-        if "status" in request_data and not Order.STATUS_CHOICES.has_value(
-            request_data["status"]
-        ):
-            return Response(
-                {"message": messages.INVALID_STATUS}, status=status.HTTP_400_BAD_REQUEST
+        if "status" in request_data:
+            is_valid_transition = (
+                request_data["status"] == Order.STATUS_CHOICES.RETURNED.value
+                and order.status == Order.STATUS_CHOICES.RETURN_PENDING.value
             )
-        user_details = UserDetails.objects.get(user=order.user)
-        if "status" in request_data and request_data["status"] != order.status:
-            order.status = request_data["status"]
-            if request_data["status"] == Order.STATUS_CHOICES.RETURNED.value:
-                user_details.available_credit += float(
-                    order.quantity * order.product.price
+            if not is_valid_transition:
+                return Response(
+                    {"message": messages.INVALID_STATUS},
+                    status=status.HTTP_400_BAD_REQUEST,
                 )
-                user_details.save()
+            user_details = UserDetails.objects.get(user=order.user)
+            order.status = Order.STATUS_CHOICES.RETURNED.value
+            user_details.available_credit += float(
+                order.quantity * order.product.price
+            )
+            user_details.save()
         order.save()
         serializer = OrderSerializer(order)
         response_data = dict(orders=serializer.data)
@@ -337,8 +339,8 @@ class ReturnOrder(APIView):
             message and 200 status if no error
             message and corresponding status if error
         """
-        order = Order.objects.get(id=request.GET["order_id"])
-        if user != order.user:
+        order = Order.objects.filter(id=request.GET["order_id"]).first()
+        if order is None or user != order.user:
             return Response(
                 {"message": messages.RESTRICTED}, status=status.HTTP_403_FORBIDDEN
             )
