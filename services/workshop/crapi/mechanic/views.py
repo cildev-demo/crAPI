@@ -323,7 +323,12 @@ class ServiceCommentView(APIView):
                 serializer.errors,
             )
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-        service_request = ServiceRequest.objects.get(id=service_request_id)
+        service_request = ServiceRequest.objects.filter(id=service_request_id).first()
+        if service_request is None or service_request.mechanic.user_id != user.id:
+            return Response(
+                {"message": messages.RESTRICTED},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         service_comment = ServiceComment(
             comment=serializer.data["comment"],
             service_request=service_request,
@@ -340,7 +345,18 @@ class ServiceCommentView(APIView):
         """
         get all comments for a service request
         """
-        service_request = ServiceRequest.objects.get(id=service_request_id)
+        service_request = ServiceRequest.objects.filter(id=service_request_id).first()
+        if (
+            service_request is None
+            or (
+                service_request.mechanic.user_id != user.id
+                and service_request.vehicle.owner_id != user.id
+            )
+        ):
+            return Response(
+                {"message": messages.RESTRICTED},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         comments = ServiceComment.objects.filter(service_request=service_request)
         serializer = ServiceCommentViewSerializer(comments, many=True)
         response_data = dict(comments=serializer.data)
@@ -366,7 +382,12 @@ class ServiceRequestView(APIView):
                 serializer.errors,
             )
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-        service_request = ServiceRequest.objects.get(id=service_request_id)
+        service_request = ServiceRequest.objects.filter(id=service_request_id).first()
+        if service_request is None or service_request.mechanic.user_id != user.id:
+            return Response(
+                {"message": messages.RESTRICTED},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         service_request.status = request.data["status"]
         service_request.updated_on = timezone.now()
         service_request.save()
@@ -378,7 +399,18 @@ class ServiceRequestView(APIView):
         """
         get a service request
         """
-        service_request = ServiceRequest.objects.get(id=service_request_id)
+        service_request = ServiceRequest.objects.filter(id=service_request_id).first()
+        if (
+            service_request is None
+            or (
+                service_request.mechanic.user_id != user.id
+                and service_request.vehicle.owner_id != user.id
+            )
+        ):
+            return Response(
+                {"message": messages.RESTRICTED},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         serializer = MechanicServiceRequestSerializer(service_request)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
